@@ -5,11 +5,11 @@ use anyhow::Error;
 use async_trait::async_trait;
 use axum_core::extract::FromRequestParts;
 use axum_session::{DatabasePool, Session};
-#[cfg(feature = "advanced")]
-use chrono::Utc;
 use http::{request::Parts, StatusCode};
 use serde::{de::DeserializeOwned, Serialize};
 use std::{fmt, hash::Hash};
+#[cfg(feature = "advanced")]
+use time::OffsetDateTime;
 
 /// AuthSession that is generated when a user is routed via Axum
 ///
@@ -216,13 +216,13 @@ where
 
         if self.config.cache {
             let user = if let Some((_id, mut user)) = self.cache.inner.remove(&self.id) {
-                user.expires = Utc::now() + self.config.max_age;
+                user.expires = OffsetDateTime::now_utc() + self.config.max_age;
                 user.current_user = current_user.clone();
                 user
             } else {
                 AuthUser::<User, Type, Pool> {
                     current_user: current_user.clone(),
-                    expires: Utc::now() + self.config.max_age,
+                    expires: OffsetDateTime::now_utc() + self.config.max_age,
                     phantom_pool: Default::default(),
                     phantom_type: Default::default(),
                 }
@@ -248,7 +248,7 @@ where
     pub fn update_user_expiration(&mut self) {
         if self.config.cache {
             if let Some(mut user) = self.cache.inner.get_mut(&self.id) {
-                user.expires = Utc::now() + self.config.max_age;
+                user.expires = OffsetDateTime::now_utc() + self.config.max_age;
             }
         }
     }
